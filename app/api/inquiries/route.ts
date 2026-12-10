@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch (error) {
+  } catch  {
     return NextResponse.json(
       { success: false, message: "Server error saving inquiry." },
       { status: 500 }
