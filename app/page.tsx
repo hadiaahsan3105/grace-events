@@ -1,0 +1,348 @@
+"use client";
+
+import { useState, FormEvent } from "react";
+
+const spaces = [
+  {
+    name: "The Lilac Ballroom",
+    capacity: "Up to 300 guests",
+    description: "Our signature grand hall with crystal chandeliers, hardwood floors, and ambient pastel lighting.",
+    tag: "Weddings & Galas",
+  },
+  {
+    name: "The Lavender Garden Terrace",
+    capacity: "Up to 120 guests",
+    description: "An open-air garden courtyard surrounded by blooming wisteria, ideal for cocktail hours and sunset vows.",
+    tag: "Outdoor Ceremonies",
+  },
+  {
+    name: "The Rose & Violet Suite",
+    capacity: "Up to 60 guests",
+    description: "An intimate, sunlit salon perfect for bridal showers, rehearsal dinners, and milestone celebrations.",
+    tag: "Intimate Gatherings",
+  },
+];
+
+export default function Home() {
+  const [submitted, setSubmitted] = useState(false);
+  const [refNumber, setRefNumber] = useState("");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    eventType: "Wedding",
+    room: "The Lilac Ballroom",
+    guests: "100",
+    date: "",
+    notes: "",
+  });
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+
+  try {
+    const response = await fetch("/api/inquiries", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+  ...formData,
+  fullName: formData.name,
+}),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      alert(result.message || "Could not send the inquiry. Please try again.");
+      return;
+    }
+
+    setRefNumber(result.reference);
+    setSubmitted(true);
+  } catch {
+    alert("Could not reach the server. Is the website still running?");
+  }
+};
+
+  return (
+    <div className="min-h-screen bg-[#fbf8ff] text-[#30283b] font-sans">
+      {/* Navigation */}
+      <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[#ebdff5] bg-white/85 px-6 py-4 backdrop-blur-md sm:px-12">
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-full bg-[#987bb5]" />
+          <span className="text-xl font-semibold tracking-tight text-[#4b3961]">
+            Grace Events
+          </span>
+        </div>
+        <nav className="hidden items-center gap-8 text-sm font-medium text-[#6c5a81] md:flex">
+          <a href="#spaces" className="hover:text-[#987bb5] transition-colors">Spaces</a>
+          <a href="#inquire" className="hover:text-[#987bb5] transition-colors">Check Availability</a>
+          <a href="#about" className="hover:text-[#987bb5] transition-colors">About</a>
+        </nav>
+        <a
+          href="#inquire"
+          className="rounded-full bg-[#8e6bb5] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#7d5aa6] transition-colors"
+        >
+          Inquire Now
+        </a>
+      </header>
+
+      {/* Hero Section */}
+      <section className="relative px-6 py-20 text-center sm:px-12 sm:py-28">
+        <div className="mx-auto max-w-3xl">
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-[#8e6bb5]">
+            Luxury Boutique Venue & Garden
+          </p>
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl text-[#39294f] leading-tight">
+            Beautiful moments begin here.
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-base text-[#6f5e85] sm:text-lg">
+            A serene sanctuary adorned in soft pastel tones, designed for timeless weddings, elegant galas, and heartfelt celebrations.
+          </p>
+
+          <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
+            <a
+              href="#inquire"
+              className="rounded-full bg-[#8e6bb5] px-8 py-3.5 text-sm font-semibold text-white shadow-md shadow-[#8e6bb5]/25 hover:bg-[#7b57a3] transition-colors"
+            >
+              Check Your Date
+            </a>
+            <a
+              href="#spaces"
+              className="rounded-full border border-[#d6c4eb] bg-white px-8 py-3.5 text-sm font-semibold text-[#665080] hover:bg-[#f6f0fc] transition-colors"
+            >
+              Explore Spaces
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Spaces Overview */}
+      <section id="spaces" className="border-t border-[#ebdff5] bg-white px-6 py-20 sm:px-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="text-center">
+            <h2 className="text-2xl font-semibold text-[#3b2a52] sm:text-3xl">
+              Curated Event Spaces
+            </h2>
+            <p className="mt-2 text-sm text-[#796791]">
+              Each hall is thoughtfully crafted with gentle pastel acoustics and versatile floorplans.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {spaces.map((space) => (
+              <div
+                key={space.name}
+                className="flex flex-col justify-between rounded-2xl border border-[#ebdff5] bg-[#faf7fd] p-7 transition-all hover:border-[#c9afe6] hover:shadow-md hover:shadow-purple-100"
+              >
+                <div>
+                  <span className="inline-block rounded-full bg-[#ecdff8] px-3 py-1 text-xs font-semibold text-[#76519b]">
+                    {space.tag}
+                  </span>
+                  <h3 className="mt-4 text-xl font-semibold text-[#3b2a52]">
+                    {space.name}
+                  </h3>
+                  <p className="mt-1 text-xs font-medium text-[#927aa8]">
+                    {space.capacity}
+                  </p>
+                  <p className="mt-4 text-sm leading-relaxed text-[#68577e]">
+                    {space.description}
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-[#ebdff5]">
+                  <a
+                    href="#inquire"
+                    className="text-xs font-semibold text-[#8e6bb5] hover:text-[#6a4691] transition-colors"
+                  >
+                    Select this room →
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Inquiry Form Section */}
+      <section id="inquire" className="px-6 py-20 sm:px-12 bg-[#f8f3fc]">
+        <div className="mx-auto max-w-2xl rounded-3xl border border-[#e5d5f2] bg-white p-8 shadow-sm sm:p-12">
+          {submitted ? (
+            /* Acknowledgement screen as required by blueprint */
+            <div className="text-center py-8">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#f1e6fb] text-[#8e6bb5]">
+                <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#8e6bb5]">
+                Inquiry Received
+              </p>
+              <h3 className="mt-2 text-2xl font-semibold text-[#38264d]">
+                Thank you, {formData.name || "Guest"}!
+              </h3>
+              <p className="mt-2 text-sm text-[#6f5e85]">
+                Your reference number is <strong className="text-[#8e6bb5] font-mono">{refNumber}</strong>.
+              </p>
+
+              <div className="my-6 rounded-xl border border-[#ebdff5] bg-[#faf7fd] p-5 text-left text-xs leading-relaxed text-[#6f5e85]">
+                <p className="font-semibold text-[#483361] mb-1">Important next steps:</p>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>Our hospitality team will review your requested date within 24 hours.</li>
+                  <li>We will prepare an itemized quote and invite you for an optional venue tour.</li>
+                  <li className="font-medium text-[#844473]">
+                    Please note: Inquiries do not reserve a date. Reservations are only confirmed after quote acceptance and staff review.
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSubmitted(false)}
+                className="rounded-full border border-[#d6c4eb] bg-white px-6 py-2 text-xs font-semibold text-[#665080] hover:bg-[#f6f0fc]"
+              >
+                Submit another inquiry
+              </button>
+            </div>
+          ) : (
+            /* The interactive form */
+            <div>
+              <div className="text-center">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#8e6bb5]">
+                  Start Planning
+                </span>
+                <h2 className="mt-1 text-2xl font-semibold text-[#38264d] sm:text-3xl">
+                  Check Your Preferred Date
+                </h2>
+                <p className="mt-2 text-xs text-[#796791]">
+                  Fill out your preferences. Inquiries do not obligate you or reserve the date.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Full Name *</label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g. Eleanor Vance"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Email Address *</label>
+                    <input
+                      required
+                      type="email"
+                      placeholder="eleanor@example.com"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Phone</label>
+                    <input
+                      type="tel"
+                      placeholder="+1 (555) 000-0000"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Event Date *</label>
+                    <input
+                      required
+                      type="date"
+                      value={formData.date}
+                      onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Guest Count *</label>
+                    <input
+                      required
+                      type="number"
+                      min="10"
+                      max="400"
+                      value={formData.guests}
+                      onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Event Type</label>
+                    <select
+                      value={formData.eventType}
+                      onChange={(e) => setFormData({ ...formData, eventType: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    >
+                      <option>Wedding & Reception</option>
+                      <option>Rehearsal Dinner</option>
+                      <option>Corporate Gala</option>
+                      <option>Milestone Birthday</option>
+                      <option>Other Celebration</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Preferred Space</label>
+                    <select
+                      value={formData.room}
+                      onChange={(e) => setFormData({ ...formData, room: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    >
+                      <option>The Lilac Ballroom</option>
+                      <option>The Lavender Garden Terrace</option>
+                      <option>The Rose & Violet Suite</option>
+                      <option>Undecided / Need Advice</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#533f6a]">Special Notes or Questions</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Tell us about your catering ideas, preferred times, or vision..."
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#8e6bb5] py-3.5 text-sm font-semibold text-white shadow-md shadow-[#8e6bb5]/25 hover:bg-[#7a57a3] transition-colors"
+                  >
+                    Submit Inquiry for Staff Review
+                  </button>
+                  <p className="mt-3 text-center text-[11px] text-[#8e7e9f]">
+                    By submitting, you agree to receive follow-up emails regarding your event quote.
+                  </p>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-[#ebdff5] bg-[#faf7fd] px-6 py-8 text-center text-xs text-[#87749f]">
+        © Grace Events. All rights reserved.
+      </footer>
+    </div>
+  );
+}
