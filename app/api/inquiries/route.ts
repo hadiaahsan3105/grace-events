@@ -76,6 +76,11 @@ export async function POST(request: Request) {
 
 // GET: Let the staff page load all saved inquiries
 export async function GET() {
-  const inquiries = getStoredInquiries();
-  return NextResponse.json({ success: true, inquiries });
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Staff inquiry access is disabled until sign-in is added.",
+    },
+    { status: 503 }
+  );
 }
