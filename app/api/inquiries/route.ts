@@ -1,80 +1,96 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { createClient } from "@/lib/supabase/server";
 
-// Define the path to our local inquiries storage file
-const dataDir = path.join(process.cwd(), "data");
-const filePath = path.join(dataDir, "inquiries.json");
-
-// Helper to read existing inquiries
-function getStoredInquiries() {
-  if (!fs.existsSync(filePath)) {
-    return [];
-  }
-  try {
-    const fileData = fs.readFileSync(filePath, "utf8");
-    return JSON.parse(fileData);
-  } catch {
-    return [];
-  }
-}
-
-// POST: Save a new inquiry from the website
 export async function POST(request: Request) {
-  try {
-    const body = await request.json();
+  let body: unknown;
 
-    const fullName = body.fullName || body.name;
-    if (!fullName || !body.email || !body.date) {
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Please send valid form data." },
+      { status: 400 }
+    );
+  }
+
+  if (typeof body !== "object" || body === null) {
+    return NextResponse.json(
+      { success: false, message: "Please send valid form data." },
+      { status: 400 }
+    );
+  }
+
+  const data = body as Record<string, unknown>;
+
+  const fullName =
+    typeof data.fullName === "string"
+      ? data.fullName.trim()
+      : typeof data.name === "string"
+        ? data.name.trim()
+        : "";
+
+  const email = typeof data.email === "string" ? data.email.trim() : "";
+  const eventDate = typeof data.date === "string" ? data.date : "";
+
+  if (
+    !fullName ||
+    fullName.length > 150 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)
+  ) {
+    return NextResponse.json(
+      { success: false, message: "Enter a valid name, email, and date." },
+      { status: 400 }
+    );
+  }
+
+  let guests: number | null = null;
+  if (data.guests !== undefined && data.guests !== null && data.guests !== "") {
+    guests = Number(data.guests);
+    if (!Number.isInteger(guests) || guests < 1) {
       return NextResponse.json(
-        { success: false, message: "Name, email, and date are required." },
+        { success: false, message: "Guest count must be a positive whole number." },
         { status: 400 }
       );
     }
+  }
 
-    const reference = `GE-${Math.floor(1000 + Math.random() * 9000)}`;
+  const reference = `GE-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  const supabase = await createClient();
 
-    const newInquiry = {
-      reference,
-      fullName,
-      email: body.email,
-      phone: body.phone || "Not provided",
-      eventType: body.eventType || "Event",
-      room: body.room || "The Lilac Ballroom",
-      guests: body.guests || "50",
-      date: body.date,
-      notes: body.notes || "",
-      status: "Needs Review", // Blueprint Workflow A: staff must review [6]
-      createdAt: new Date().toISOString(),
-    };
+  const { error } = await supabase.from("inquiries").insert({
+    reference,
+    full_name: fullName,
+    email,
+    phone: typeof data.phone === "string" ? data.phone : null,
+    event_type:
+      typeof data.eventType === "string" && data.eventType.trim()
+        ? data.eventType.trim()
+        : "Event",
+    room: typeof data.room === "string" ? data.room : null,
+    guests,
+    event_date: eventDate,
+    notes: typeof data.notes === "string" ? data.notes : null,
+  });
 
-    // Ensure the "data" folder exists
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-
-    // Save to inquiries.json
-    const allInquiries = getStoredInquiries();
-    allInquiries.unshift(newInquiry); // newest on top
-    fs.writeFileSync(filePath, JSON.stringify(allInquiries, null, 2), "utf8");
-
+  if (error) {
+    console.error("Inquiry insert failed:", error.message);
     return NextResponse.json(
-      {
-        success: true,
-        reference,
-        message: "Inquiry saved successfully for staff review.",
-      },
-      { status: 201 }
-    );
-  } catch  {
-    return NextResponse.json(
-      { success: false, message: "Server error saving inquiry." },
+      { success: false, message: "Could not save the inquiry. Please try again." },
       { status: 500 }
     );
   }
+
+  return NextResponse.json(
+    {
+      success: true,
+      reference,
+      message: "Inquiry received for staff review. It does not reserve a date.",
+    },
+    { status: 201 }
+  );
 }
 
-// GET: Let the staff page load all saved inquiries
 export async function GET() {
   return NextResponse.json(
     {
