@@ -1,9 +1,29 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-export async function POST(request: Request) {
-  let body: unknown;
+// Helper: ensure dates are genuine calendar dates (e.g. rejects 2026-02-31)
+function isValidDateString(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const dateObj = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dateObj.getUTCFullYear() === year &&
+    dateObj.getUTCMonth() === month - 1 &&
+    dateObj.getUTCDate() === day
+  );
+}
 
+export async function POST(request: Request) {
+  // 1. Enforce payload size limit (~32KB maximum)
+  const contentLength = request.headers.get("content-length");
+  if (contentLength && parseInt(contentLength, 10) > 32 * 1024) {
+    return NextResponse.json(
+      { success: false, message: "Payload too large." },
+      { status: 413 }
+    );
+  }
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
@@ -22,6 +42,7 @@ export async function POST(request: Request) {
 
   const data = body as Record<string, unknown>;
 
+  // 2. Clean & sanitize text fields
   const fullName =
     typeof data.fullName === "string"
       ? data.fullName.trim()
@@ -30,31 +51,51 @@ export async function POST(request: Request) {
         : "";
 
   const email = typeof data.email === "string" ? data.email.trim() : "";
-  const eventDate = typeof data.date === "string" ? data.date : "";
+  const eventDate = typeof data.date === "string" ? data.date.trim() : "";
+  const phone = typeof data.phone === "string" ? data.phone.trim() : null;
+  const eventType =
+    typeof data.eventType === "string" && data.eventType.trim()
+      ? data.eventType.trim()
+      : "Event";
+  const room = typeof data.room === "string" ? data.room.trim() : null;
+  const notes = typeof data.notes === "string" ? data.notes.trim() : null;
 
-  if (
-    !fullName ||
-    fullName.length > 150 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)
-  ) {
+  // 3. Validate name & email
+  if (!fullName || fullName.length > 150) {
     return NextResponse.json(
-      { success: false, message: "Enter a valid name, email, and date." },
+      { success: false, message: "Please provide a valid full name (max 150 characters)." },
       { status: 400 }
     );
   }
 
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json(
+      { success: false, message: "Please provide a valid email address." },
+      { status: 400 }
+    );
+  }
+
+  // 4. Validate real calendar date
+  if (!isValidDateString(eventDate)) {
+    return NextResponse.json(
+      { success: false, message: "Please select a valid date in YYYY-MM-DD format." },
+      { status: 400 }
+    );
+  }
+
+  // 5. Validate whole positive number of guests
   let guests: number | null = null;
   if (data.guests !== undefined && data.guests !== null && data.guests !== "") {
     guests = Number(data.guests);
-    if (!Number.isInteger(guests) || guests < 1) {
+    if (!Number.isInteger(guests) || guests < 1 || guests > 5000) {
       return NextResponse.json(
-        { success: false, message: "Guest count must be a positive whole number." },
+        { success: false, message: "Guest count must be between 1 and 5,000." },
         { status: 400 }
       );
     }
   }
 
+  // 6. Generate inquiry reference
   const reference = `GE-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
   const supabase = await createClient();
 
@@ -62,15 +103,12 @@ export async function POST(request: Request) {
     reference,
     full_name: fullName,
     email,
-    phone: typeof data.phone === "string" ? data.phone : null,
-    event_type:
-      typeof data.eventType === "string" && data.eventType.trim()
-        ? data.eventType.trim()
-        : "Event",
-    room: typeof data.room === "string" ? data.room : null,
+    phone,
+    event_type: eventType,
+    room,
     guests,
     event_date: eventDate,
-    notes: typeof data.notes === "string" ? data.notes : null,
+    notes,
   });
 
   if (error) {

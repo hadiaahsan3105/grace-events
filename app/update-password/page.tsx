@@ -28,7 +28,7 @@ export default function UpdatePasswordPage() {
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
-      setError("Could not update the password. You may need a fresh recovery email.");
+         setError(error.message);
       return;
     }
 
