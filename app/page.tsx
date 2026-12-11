@@ -141,6 +141,12 @@ export default function Home() {
               Check Your Date
             </a>
             <a
+              href="#inquire"
+              className="rounded-full border border-[#d6c4eb] bg-white px-8 py-3.5 text-sm font-semibold text-[#665080] hover:bg-[#f6f0fc] transition-colors"
+            >
+              Book a Tour
+            </a>
+            <a
               href="#spaces"
               className="rounded-full border border-[#d6c4eb] bg-white px-8 py-3.5 text-sm font-semibold text-[#665080] hover:bg-[#f6f0fc] transition-colors"
             >
@@ -338,6 +344,7 @@ export default function Home() {
                       <option>Rehearsal Dinner</option>
                       <option>Corporate Gala</option>
                       <option>Milestone Birthday</option>
+                      <option>Venue Tour</option>
                       <option>Other Celebration</option>
                     </select>
                   </div>
