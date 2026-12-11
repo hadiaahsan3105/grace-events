@@ -92,11 +92,49 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  return NextResponse.json(
-    {
-      success: false,
-      message: "Staff inquiry access is disabled until sign-in is added.",
-    },
-    { status: 503 }
-  );
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return NextResponse.json(
+      { success: false, message: "Please sign in to view inquiries." },
+      { status: 401 }
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("inquiries")
+    .select(
+      "reference, full_name, email, phone, event_type, room, guests, event_date, notes, status, created_at"
+    )
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    console.error("Inquiry read failed:", error.message);
+    return NextResponse.json(
+      { success: false, message: "Could not load inquiries." },
+      { status: 500 }
+    );
+  }
+
+  const inquiries = (data ?? []).map((item) => ({
+    reference: item.reference,
+    fullName: item.full_name,
+    email: item.email,
+    phone: item.phone ?? "",
+    eventType: item.event_type,
+    room: item.room ?? "",
+    guests: item.guests?.toString() ?? "",
+    date: item.event_date,
+    notes: item.notes ?? "",
+    status: item.status === "new" ? "Needs Review" : item.status,
+    createdAt: item.created_at,
+  }));
+
+  return NextResponse.json({ success: true, inquiries });
 }
