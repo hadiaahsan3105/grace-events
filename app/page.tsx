@@ -25,12 +25,14 @@ const spaces = [
 
 export default function Home() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [refNumber, setRefNumber] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    eventType: "Wedding",
+    eventType: "Wedding & Reception",
     room: "The Lilac Ballroom",
     guests: "100",
     date: "",
@@ -38,33 +40,62 @@ export default function Home() {
   });
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  try {
-    const response = await fetch("/api/inquiries", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-  ...formData,
-  fullName: formData.name,
-}),
-    });
+    // 1. Duplicate-submit guard
+    if (submitting) return;
 
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      alert(result.message || "Could not send the inquiry. Please try again.");
+    // 2. Client-side honeypot check (silently drop bot submissions)
+    if (honeypot.trim() !== "") {
+      setSubmitted(true);
+      setRefNumber("GE-REVIEW");
       return;
     }
 
-    setRefNumber(result.reference);
-    setSubmitted(true);
-  } catch {
-    alert("Could not reach the server. Is the website still running?");
-  }
-};
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...formData,
+          fullName: formData.name,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        alert(result.message || "Could not send the inquiry. Please try again.");
+        setSubmitting(false);
+        return;
+      }
+
+      setRefNumber(result.reference);
+      setSubmitted(true);
+    } catch {
+      alert("Could not reach the server. Is the website still running?");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReset = () => {
+    setSubmitted(false);
+    setFormData({
+      name: "",
+      email: "",
+      phone: "",
+      eventType: "Wedding & Reception",
+      room: "The Lilac Ballroom",
+      guests: "100",
+      date: "",
+      notes: "",
+    });
+  };
 
   return (
     <div className="min-h-screen bg-[#fbf8ff] text-[#30283b] font-sans">
@@ -169,7 +200,6 @@ export default function Home() {
       <section id="inquire" className="px-6 py-20 sm:px-12 bg-[#f8f3fc]">
         <div className="mx-auto max-w-2xl rounded-3xl border border-[#e5d5f2] bg-white p-8 shadow-sm sm:p-12">
           {submitted ? (
-            /* Acknowledgement screen as required by blueprint */
             <div className="text-center py-8">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#f1e6fb] text-[#8e6bb5]">
                 <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -199,14 +229,13 @@ export default function Home() {
 
               <button
                 type="button"
-                onClick={() => setSubmitted(false)}
+                onClick={handleReset}
                 className="rounded-full border border-[#d6c4eb] bg-white px-6 py-2 text-xs font-semibold text-[#665080] hover:bg-[#f6f0fc]"
               >
                 Submit another inquiry
               </button>
             </div>
           ) : (
-            /* The interactive form */
             <div>
               <div className="text-center">
                 <span className="text-xs font-bold uppercase tracking-widest text-[#8e6bb5]">
@@ -221,12 +250,26 @@ export default function Home() {
               </div>
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+                {/* Hidden Honeypot Field for anti-spam */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="company-site">Do not fill this</label>
+                  <input
+                    id="company-site"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    type="text"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-[#533f6a]">Full Name *</label>
                     <input
                       required
                       type="text"
+                      maxLength={100}
                       placeholder="e.g. Eleanor Vance"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -238,6 +281,7 @@ export default function Home() {
                     <input
                       required
                       type="email"
+                      maxLength={120}
                       placeholder="eleanor@example.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -251,6 +295,7 @@ export default function Home() {
                     <label className="block text-xs font-semibold text-[#533f6a]">Phone</label>
                     <input
                       type="tel"
+                      maxLength={25}
                       placeholder="+1 (555) 000-0000"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -315,6 +360,7 @@ export default function Home() {
                   <label className="block text-xs font-semibold text-[#533f6a]">Special Notes or Questions</label>
                   <textarea
                     rows={3}
+                    maxLength={1000}
                     placeholder="Tell us about your catering ideas, preferred times, or vision..."
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -325,9 +371,10 @@ export default function Home() {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#8e6bb5] py-3.5 text-sm font-semibold text-white shadow-md shadow-[#8e6bb5]/25 hover:bg-[#7a57a3] transition-colors"
+                    disabled={submitting}
+                    className="w-full rounded-xl bg-[#8e6bb5] py-3.5 text-sm font-semibold text-white shadow-md shadow-[#8e6bb5]/25 hover:bg-[#7a57a3] transition-colors disabled:opacity-60"
                   >
-                    Submit Inquiry for Staff Review
+                    {submitting ? "Submitting Inquiry..." : "Submit Inquiry for Staff Review"}
                   </button>
                   <p className="mt-3 text-center text-[11px] text-[#8e7e9f]">
                     By submitting, you agree to receive follow-up emails regarding your event quote.
