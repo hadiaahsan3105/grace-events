@@ -34,6 +34,7 @@ export default function Home() {
     phone: "",
     eventType: "Wedding & Reception",
     room: "The Lilac Ballroom",
+    timeSlot: "Day (1:00 PM – 5:00 PM)",
     guests: "100",
     date: "",
     notes: "",
@@ -55,6 +56,10 @@ export default function Home() {
     setSubmitting(true);
 
     try {
+      const combinedNotes = formData.timeSlot
+        ? `[Slot: ${formData.timeSlot}] ${formData.notes}`.trim()
+        : formData.notes;
+
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: {
@@ -63,6 +68,7 @@ export default function Home() {
         body: JSON.stringify({
           ...formData,
           fullName: formData.name,
+          notes: combinedNotes,
         }),
       });
 
@@ -91,6 +97,7 @@ export default function Home() {
       phone: "",
       eventType: "Wedding & Reception",
       room: "The Lilac Ballroom",
+      timeSlot: "Day (1:00 PM – 5:00 PM)",
       guests: "100",
       date: "",
       notes: "",
@@ -225,7 +232,7 @@ export default function Home() {
               <div className="my-6 rounded-xl border border-[#ebdff5] bg-[#faf7fd] p-5 text-left text-xs leading-relaxed text-[#6f5e85]">
                 <p className="font-semibold text-[#483361] mb-1">Important next steps:</p>
                 <ul className="list-disc pl-4 space-y-1">
-                  <li>Our hospitality team will review your requested date within 24 hours.</li>
+                  <li>Our hospitality team will review your requested slot (Pakistan Standard Time, UTC+5) within 24 hours.</li>
                   <li>We will prepare an itemized quote and invite you for an optional venue tour.</li>
                   <li className="font-medium text-[#844473]">
                     Please note: Inquiries do not reserve a date. Reservations are only confirmed after quote acceptance and staff review.
@@ -248,7 +255,7 @@ export default function Home() {
                   Start Planning
                 </span>
                 <h2 className="mt-1 text-2xl font-semibold text-[#38264d] sm:text-3xl">
-                  Check Your Preferred Date
+                  Check Your Preferred Date &amp; Shift
                 </h2>
                 <p className="mt-2 text-xs text-[#796791]">
                   Fill out your preferences. Inquiries do not obligate you or reserve the date.
@@ -302,7 +309,7 @@ export default function Home() {
                     <input
                       type="tel"
                       maxLength={25}
-                      placeholder="+1 (555) 000-0000"
+                      placeholder="+92 300 0000000"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
@@ -332,7 +339,7 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#533f6a]">Event Type</label>
                     <select
@@ -361,6 +368,18 @@ export default function Home() {
                       <option>Undecided / Need Advice</option>
                     </select>
                   </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#533f6a]">Time Slot (PKT)</label>
+                    <select
+                      value={formData.timeSlot}
+                      onChange={(e) => setFormData({ ...formData, timeSlot: e.target.value })}
+                      className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
+                    >
+                      <option>Day (1:00 PM – 5:00 PM)</option>
+                      <option>Night (7:00 PM – 10:00 PM)</option>
+                      <option>Full Day (Both Slots)</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
@@ -368,7 +387,7 @@ export default function Home() {
                   <textarea
                     rows={3}
                     maxLength={1000}
-                    placeholder="Tell us about your catering ideas, preferred times, or vision..."
+                    placeholder="Tell us about your catering ideas, setup needs, or vision..."
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
