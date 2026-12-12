@@ -108,6 +108,7 @@ export async function POST(request: Request) {
     room,
     guests,
     event_date: eventDate,
+    time_slot: typeof data.timeSlot === "string" ? data.timeSlot : null,
     notes,
   });
 
@@ -147,7 +148,7 @@ export async function GET() {
   const { data, error } = await supabase
     .from("inquiries")
     .select(
-      "reference, full_name, email, phone, event_type, room, guests, event_date, notes, status, created_at"
+      "reference, full_name, email, phone, event_type, room, guests, event_date, time_slot, notes, status, created_at"
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -169,9 +170,11 @@ export async function GET() {
     room: item.room ?? "",
     guests: item.guests?.toString() ?? "",
     date: item.event_date,
+    timeSlot: item.time_slot ?? "",
     notes: item.notes ?? "",
     status: item.status === "new" ? "Needs Review" : item.status,
     createdAt: item.created_at,
+    
   }));
 
   return NextResponse.json({ success: true, inquiries });
