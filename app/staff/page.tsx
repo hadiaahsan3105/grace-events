@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "./sign-out-button";
+import StatusDropdown from "./status-dropdown";
 
 interface InquiryItem {
   reference: string;
@@ -58,7 +59,7 @@ async function StaffInquiriesList() {
     guests: item.guests?.toString() ?? "",
     date: item.event_date,
     notes: item.notes ?? "",
-    status: item.status === "new" ? "Needs Review" : item.status,
+    status: item.status ?? "new",
     createdAt: item.created_at,
   }));
 
@@ -89,7 +90,7 @@ async function StaffInquiriesList() {
               <th className="px-5 py-3.5 font-semibold">Client</th>
               <th className="px-5 py-3.5 font-semibold">Event Details</th>
               <th className="px-5 py-3.5 font-semibold">Date &amp; Space</th>
-              <th className="px-5 py-3.5 font-semibold">Status</th>
+              <th className="px-5 py-3.5 font-semibold">Status / Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f3eaf8]">
@@ -114,12 +115,17 @@ async function StaffInquiriesList() {
                 <td className="px-5 py-4">
                   <div className="font-medium text-[#30283b]">{item.date}</div>
                   <div className="text-[11px] text-[#7d6b92]">{item.room}</div>
+                  {item.notes && (
+                    <div className="mt-1 line-clamp-2 max-w-xs text-[10px] text-[#917ea7]">
+                      {item.notes}
+                    </div>
+                  )}
                 </td>
                 <td className="px-5 py-4">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                    {item.status}
-                  </span>
+                  <StatusDropdown
+                    reference={item.reference}
+                    initialStatus={item.status}
+                  />
                 </td>
               </tr>
             ))}
