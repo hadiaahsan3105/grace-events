@@ -1,16 +1,26 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+function getSafeQuotePath(value: string | null): string | null {
+  if (!value || !/^\/quotes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    return null;
+  }
+
+  return value;
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const nextQuotePath = getSafeQuotePath(url.searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      return NextResponse.redirect(new URL("/update-password", url.origin));
+      const destination = nextQuotePath ?? "/update-password";
+      return NextResponse.redirect(new URL(destination, url.origin));
     }
   }
 

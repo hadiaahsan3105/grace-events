@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 interface QuoteModalProps {
@@ -35,22 +35,22 @@ export default function QuoteModal({
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  const [baseRental, setBaseRental] = useState<string>("150000");
-  const [cleaningDeposit, setCleaningDeposit] = useState<string>("25000");
-  const [serviceCharge, setServiceCharge] = useState<string>("15000");
-  const [depositRequired, setDepositRequired] = useState<string>("50000");
-  const [validDays, setValidDays] = useState<number>(3);
-  const [notes, setNotes] = useState<string>("");
+  const [baseRental, setBaseRental] = useState("150000");
+  const [cleaningDeposit, setCleaningDeposit] = useState("25000");
+  const [serviceCharge, setServiceCharge] = useState("15000");
+  const [depositRequired, setDepositRequired] = useState("50000");
+  const [validDays, setValidDays] = useState(3);
+  const [notes, setNotes] = useState("");
 
   if (!isOpen) return null;
 
-  const numBase = parseFloat(baseRental) || 0;
-  const numClean = parseFloat(cleaningDeposit) || 0;
-  const numService = parseFloat(serviceCharge) || 0;
+  const numBase = Number.parseFloat(baseRental) || 0;
+  const numClean = Number.parseFloat(cleaningDeposit) || 0;
+  const numService = Number.parseFloat(serviceCharge) || 0;
   const calculatedTotal = numBase + numClean + numService;
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (submitting) return;
 
     setErrorMsg("");
@@ -90,35 +90,32 @@ export default function QuoteModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          baseRentalPkr: numBase,
-          cleaningDepositPkr: numClean,
-          serviceChargePkr: numService,
-          depositRequiredPkr: parseFloat(depositRequired) || 0,
+          depositRequiredPkr: Number.parseFloat(depositRequired) || 0,
           validUntil,
           lineItems,
-          terms: notes
-            ? `Special terms: ${notes}`
-            : "Quote valid for designated period. Subject to date availability upon formal deposit.",
+          terms: notes.trim()
+            ? `Special terms: ${notes.trim()}`
+            : "Quote valid for the selected period. Subject to venue availability and staff approval.",
         }),
       });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        setErrorMsg(result.message || "Failed to create quote.");
-        setSubmitting(false);
+        setErrorMsg(result.message || "Could not save the quote draft.");
         return;
       }
 
       setSuccessMsg(
-        `Version ${result.quote?.version ?? 1} quote draft saved successfully!`
+        `Version ${result.quote?.version ?? 1} quote draft saved successfully.`
       );
-      setTimeout(() => {
+
+      window.setTimeout(() => {
         onClose();
         router.refresh();
-      }, 1000);
+      }, 1200);
     } catch {
-      setErrorMsg("Network error. Could not reach server.");
+      setErrorMsg("Network error. Could not reach the server.");
     } finally {
       setSubmitting(false);
     }
@@ -152,7 +149,7 @@ export default function QuoteModal({
         </div>
 
         <div className="my-3 rounded-lg border border-[#ebdff5] bg-[#faf7fd] p-3 text-xs text-[#624b7a]">
-          <span className="font-semibold">Event:</span> {date} | {room} {timeSlot ? `(${timeSlot})` : ""}
+          <span className="font-semibold">Event:</span> {date} | {room}{timeSlot ? ` (${timeSlot})` : ""}
         </div>
 
         {errorMsg && (
@@ -170,25 +167,31 @@ export default function QuoteModal({
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block font-semibold text-[#4e3b65]">Base Rental (PKR) *</label>
+              <label className="mb-1 block font-semibold text-[#4e3b65]" htmlFor="base-rental">
+                Base Rental (PKR) *
+              </label>
               <input
+                id="base-rental"
                 required
                 type="number"
                 min="0"
-                step="1000"
+                step="0.01"
                 value={baseRental}
-                onChange={(e) => setBaseRental(e.target.value)}
+                onChange={(event) => setBaseRental(event.target.value)}
                 className="w-full rounded-lg border border-[#e0cfee] bg-[#fbf9fe] px-3 py-2 text-[#352549] focus:border-[#987bb5] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block font-semibold text-[#4e3b65]">Service &amp; Staffing (PKR)</label>
+              <label className="mb-1 block font-semibold text-[#4e3b65]" htmlFor="service-charge">
+                Service &amp; Staffing (PKR)
+              </label>
               <input
+                id="service-charge"
                 type="number"
                 min="0"
-                step="500"
+                step="0.01"
                 value={serviceCharge}
-                onChange={(e) => setServiceCharge(e.target.value)}
+                onChange={(event) => setServiceCharge(event.target.value)}
                 className="w-full rounded-lg border border-[#e0cfee] bg-[#fbf9fe] px-3 py-2 text-[#352549] focus:border-[#987bb5] focus:outline-none"
               />
             </div>
@@ -196,25 +199,31 @@ export default function QuoteModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block font-semibold text-[#4e3b65]">Cleaning / Security Deposit (PKR)</label>
+              <label className="mb-1 block font-semibold text-[#4e3b65]" htmlFor="cleaning-deposit">
+                Cleaning / Security Deposit (PKR)
+              </label>
               <input
+                id="cleaning-deposit"
                 type="number"
                 min="0"
-                step="1000"
+                step="0.01"
                 value={cleaningDeposit}
-                onChange={(e) => setCleaningDeposit(e.target.value)}
+                onChange={(event) => setCleaningDeposit(event.target.value)}
                 className="w-full rounded-lg border border-[#e0cfee] bg-[#fbf9fe] px-3 py-2 text-[#352549] focus:border-[#987bb5] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block font-semibold text-[#4e3b65]">Advance Deposit Required (PKR) *</label>
+              <label className="mb-1 block font-semibold text-[#4e3b65]" htmlFor="deposit-required">
+                Advance Deposit Required (PKR) *
+              </label>
               <input
+                id="deposit-required"
                 required
                 type="number"
                 min="0"
-                step="1000"
+                step="0.01"
                 value={depositRequired}
-                onChange={(e) => setDepositRequired(e.target.value)}
+                onChange={(event) => setDepositRequired(event.target.value)}
                 className="w-full rounded-lg border border-[#e0cfee] bg-[#fbf9fe] px-3 py-2 text-[#352549] focus:border-[#987bb5] focus:outline-none"
               />
             </div>
@@ -222,10 +231,13 @@ export default function QuoteModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block font-semibold text-[#4e3b65]">Valid For (Days)</label>
+              <label className="mb-1 block font-semibold text-[#4e3b65]" htmlFor="valid-days">
+                Valid For
+              </label>
               <select
+                id="valid-days"
                 value={validDays}
-                onChange={(e) => setValidDays(Number(e.target.value))}
+                onChange={(event) => setValidDays(Number(event.target.value))}
                 className="w-full rounded-lg border border-[#e0cfee] bg-[#fbf9fe] px-3 py-2 text-[#352549] focus:border-[#987bb5] focus:outline-none"
               >
                 <option value={1}>24 Hours</option>
@@ -241,13 +253,16 @@ export default function QuoteModal({
           </div>
 
           <div>
-            <label className="mb-1 block font-semibold text-[#4e3b65]">Custom Terms / Inclusions</label>
+            <label className="mb-1 block font-semibold text-[#4e3b65]" htmlFor="quote-terms">
+              Custom Terms / Inclusions
+            </label>
             <input
+              id="quote-terms"
               type="text"
               maxLength={1000}
               placeholder="e.g. Includes complimentary bridal suite access..."
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(event) => setNotes(event.target.value)}
               className="w-full rounded-lg border border-[#e0cfee] bg-[#fbf9fe] px-3 py-2 text-[#352549] focus:border-[#987bb5] focus:outline-none"
             />
           </div>
@@ -257,7 +272,7 @@ export default function QuoteModal({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-lg border border-[#d8c2ec] bg-white px-4 py-2 text-xs font-semibold text-[#665080] hover:bg-[#faf7fd]"
+              className="rounded-lg border border-[#d8c2ec] bg-white px-4 py-2 text-xs font-semibold text-[#665080] hover:bg-[#faf7fd] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -266,7 +281,7 @@ export default function QuoteModal({
               disabled={submitting}
               className="rounded-lg bg-[#8e6bb5] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#7b57a3] disabled:opacity-50"
             >
-              {submitting ? "Saving Quote..." : "Save Quote Draft"}
+              {submitting ? "Saving Quote Draft..." : "Save Quote Draft"}
             </button>
           </div>
         </form>

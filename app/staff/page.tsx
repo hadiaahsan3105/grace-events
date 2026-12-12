@@ -6,6 +6,12 @@ import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "./sign-out-button";
 import InquiryActions from "./inquiry-actions";
 
+interface QuoteSummary {
+  id: string;
+  version: number;
+  status: string;
+}
+
 interface InquiryItem {
   reference: string;
   fullName: string;
@@ -19,6 +25,7 @@ interface InquiryItem {
   notes: string;
   status: string;
   createdAt: string;
+  latestQuote: QuoteSummary | null;
 }
 
 async function StaffInquiriesList() {
@@ -34,7 +41,8 @@ async function StaffInquiriesList() {
     redirect("/login");
   }
 
-  const { data, error } = await supabase
+  // 1. Fetch inquiries
+  const { data: inquiriesData, error: inquiriesError } = await supabase
     .from("inquiries")
     .select(
       "reference, full_name, email, phone, event_type, room, guests, event_date, time_slot, notes, status, created_at"
@@ -42,7 +50,7 @@ async function StaffInquiriesList() {
     .order("created_at", { ascending: false })
     .limit(100);
 
-  if (error) {
+  if (inquiriesError) {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-sm text-red-700">
         Could not load inquiries. Verify your database permissions.
@@ -50,7 +58,24 @@ async function StaffInquiriesList() {
     );
   }
 
-  const inquiries: InquiryItem[] = (data ?? []).map((item) => ({
+  // 2. Fetch associated quotes to link latest version and status
+  const { data: quotesData } = await supabase
+    .from("quotes")
+    .select("id, inquiry_reference, version, status")
+    .order("version", { ascending: false });
+
+  const latestQuoteMap = new Map<string, QuoteSummary>();
+  for (const quote of quotesData ?? []) {
+    if (!latestQuoteMap.has(quote.inquiry_reference)) {
+      latestQuoteMap.set(quote.inquiry_reference, {
+        id: quote.id,
+        version: quote.version,
+        status: quote.status,
+      });
+    }
+  }
+
+  const inquiries: InquiryItem[] = (inquiriesData ?? []).map((item) => ({
     reference: item.reference,
     fullName: item.full_name,
     email: item.email,
@@ -63,6 +88,7 @@ async function StaffInquiriesList() {
     notes: item.notes ?? "",
     status: item.status ?? "new",
     createdAt: item.created_at,
+    latestQuote: latestQuoteMap.get(item.reference) ?? null,
   }));
 
   if (inquiries.length === 0) {
@@ -136,6 +162,7 @@ async function StaffInquiriesList() {
                     room={item.room}
                     date={item.date}
                     timeSlot={item.timeSlot}
+                    latestQuote={item.latestQuote}
                   />
                 </td>
               </tr>
