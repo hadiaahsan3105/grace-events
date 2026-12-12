@@ -15,6 +15,7 @@ interface InquiryItem {
   room: string;
   guests: string;
   date: string;
+  timeSlot: string;
   notes: string;
   status: string;
   createdAt: string;
@@ -36,7 +37,7 @@ async function StaffInquiriesList() {
   const { data, error } = await supabase
     .from("inquiries")
     .select(
-      "reference, full_name, email, phone, event_type, room, guests, event_date, notes, status, created_at"
+      "reference, full_name, email, phone, event_type, room, guests, event_date, time_slot, notes, status, created_at"
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -58,6 +59,7 @@ async function StaffInquiriesList() {
     room: item.room ?? "",
     guests: item.guests?.toString() ?? "",
     date: item.event_date,
+    timeSlot: item.time_slot ?? "",
     notes: item.notes ?? "",
     status: item.status ?? "new",
     createdAt: item.created_at,
@@ -115,6 +117,11 @@ async function StaffInquiriesList() {
                 <td className="px-5 py-4">
                   <div className="font-medium text-[#30283b]">{item.date}</div>
                   <div className="text-[11px] text-[#7d6b92]">{item.room}</div>
+                  {item.timeSlot && (
+                    <div className="text-[11px] text-[#7d6b92]">
+                      Preferred slot: {item.timeSlot}
+                    </div>
+                  )}
                   {item.notes && (
                     <div className="mt-1 line-clamp-2 max-w-xs text-[10px] text-[#917ea7]">
                       {item.notes}
