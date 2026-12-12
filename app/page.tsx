@@ -1,24 +1,27 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, useEffect, startTransition, FormEvent } from "react";
 
 const spaces = [
   {
     name: "The Lilac Ballroom",
     capacity: "Up to 300 guests",
-    description: "Our signature grand hall with crystal chandeliers, hardwood floors, and ambient pastel lighting.",
+    description:
+      "Our signature grand hall with crystal chandeliers, hardwood floors, and ambient pastel lighting.",
     tag: "Weddings & Galas",
   },
   {
     name: "The Lavender Garden Terrace",
     capacity: "Up to 120 guests",
-    description: "An open-air garden courtyard surrounded by blooming wisteria, ideal for cocktail hours and sunset vows.",
+    description:
+      "An open-air garden courtyard surrounded by blooming wisteria, ideal for cocktail hours and sunset vows.",
     tag: "Outdoor Ceremonies",
   },
   {
     name: "The Rose & Violet Suite",
     capacity: "Up to 60 guests",
-    description: "An intimate, sunlit salon perfect for bridal showers, rehearsal dinners, and milestone celebrations.",
+    description:
+      "An intimate, sunlit salon perfect for bridal showers, rehearsal dinners, and milestone celebrations.",
     tag: "Intimate Gatherings",
   },
 ];
@@ -28,6 +31,15 @@ export default function Home() {
   const [submitting, setSubmitting] = useState(false);
   const [refNumber, setRefNumber] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [todayPKT, setTodayPKT] = useState("");
+
+  const [checkedAvailability, setCheckedAvailability] = useState<{
+    room: string;
+    date: string;
+    available: boolean;
+  } | null>(null);
+  const [isCheckingAvail, setIsCheckingAvail] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -40,13 +52,97 @@ export default function Home() {
     notes: "",
   });
 
+  // Hydration & Prerender-safe client date resolution
+  useEffect(() => {
+    try {
+      const pkt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Karachi",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+
+      startTransition(() => {
+        setTodayPKT(pkt);
+      });
+    } catch {
+      const fallback = new Date().toISOString().split("T")[0];
+      startTransition(() => {
+        setTodayPKT(fallback);
+      });
+    }
+  }, []);
+
+  const isPastDate = Boolean(todayPKT && formData.date && formData.date < todayPKT);
+  const isCurrentSelectionChecked =
+    checkedAvailability?.room === formData.room &&
+    checkedAvailability?.date === formData.date;
+  const isAvailable = isCurrentSelectionChecked && checkedAvailability.available;
+  const isUnavailable =
+    isCurrentSelectionChecked && !checkedAvailability.available;
+
+  // Asynchronous availability check
+  useEffect(() => {
+    if (
+      !formData.date ||
+      !formData.room ||
+      formData.room === "Undecided / Need Advice" ||
+      Boolean(todayPKT && formData.date < todayPKT)
+    ) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsCheckingAvail(true);
+        const response = await fetch(
+          `/api/availability?room=${encodeURIComponent(formData.room)}&date=${formData.date}`
+        );
+        const result = await response.json();
+
+        if (!isMounted) return;
+
+        if (result.success && typeof result.available === "boolean") {
+          setCheckedAvailability({
+            room: formData.room,
+            date: formData.date,
+            available: result.available,
+          });
+        }
+      } catch {
+        // Leave previous state intact on network error
+      } finally {
+        if (isMounted) {
+          setIsCheckingAvail(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [formData.date, formData.room, todayPKT]);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // 1. Duplicate-submit guard
+    if (isPastDate) {
+      alert("Please select today or a future date.");
+      return;
+    }
+
+    if (isUnavailable) {
+      alert(
+        "This room is already booked on the selected date. Please pick an alternative date or room."
+      );
+      return;
+    }
+
     if (submitting) return;
 
-    // 2. Client-side honeypot check (silently drop bot submissions)
     if (honeypot.trim() !== "") {
       setSubmitted(true);
       setRefNumber("GE-REVIEW");
@@ -67,6 +163,7 @@ export default function Home() {
         },
         body: JSON.stringify({
           ...formData,
+          timeSlot: formData.timeSlot,
           fullName: formData.name,
           notes: combinedNotes,
         }),
@@ -91,6 +188,7 @@ export default function Home() {
 
   const handleReset = () => {
     setSubmitted(false);
+    setCheckedAvailability(null);
     setFormData({
       name: "",
       email: "",
@@ -115,9 +213,15 @@ export default function Home() {
           </span>
         </div>
         <nav className="hidden items-center gap-8 text-sm font-medium text-[#6c5a81] md:flex">
-          <a href="#spaces" className="hover:text-[#987bb5] transition-colors">Spaces</a>
-          <a href="#inquire" className="hover:text-[#987bb5] transition-colors">Check Availability</a>
-          <a href="#about" className="hover:text-[#987bb5] transition-colors">About</a>
+          <a href="#spaces" className="hover:text-[#987bb5] transition-colors">
+            Spaces
+          </a>
+          <a href="#inquire" className="hover:text-[#987bb5] transition-colors">
+            Check Availability
+          </a>
+          <a href="#about" className="hover:text-[#987bb5] transition-colors">
+            About
+          </a>
         </nav>
         <a
           href="#inquire"
@@ -137,7 +241,8 @@ export default function Home() {
             Beautiful moments begin here.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-[#6f5e85] sm:text-lg">
-            A serene sanctuary adorned in soft pastel tones, designed for timeless weddings, elegant galas, and heartfelt celebrations.
+            A serene sanctuary adorned in soft pastel tones, designed for timeless weddings,
+            elegant galas, and heartfelt celebrations.
           </p>
 
           <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
@@ -171,7 +276,8 @@ export default function Home() {
               Curated Event Spaces
             </h2>
             <p className="mt-2 text-sm text-[#796791]">
-              Each hall is thoughtfully crafted with gentle pastel acoustics and versatile floorplans.
+              Each hall is thoughtfully crafted with gentle pastel acoustics and versatile
+              floorplans.
             </p>
           </div>
 
@@ -185,12 +291,8 @@ export default function Home() {
                   <span className="inline-block rounded-full bg-[#ecdff8] px-3 py-1 text-xs font-semibold text-[#76519b]">
                     {space.tag}
                   </span>
-                  <h3 className="mt-4 text-xl font-semibold text-[#3b2a52]">
-                    {space.name}
-                  </h3>
-                  <p className="mt-1 text-xs font-medium text-[#927aa8]">
-                    {space.capacity}
-                  </p>
+                  <h3 className="mt-4 text-xl font-semibold text-[#3b2a52]">{space.name}</h3>
+                  <p className="mt-1 text-xs font-medium text-[#927aa8]">{space.capacity}</p>
                   <p className="mt-4 text-sm leading-relaxed text-[#68577e]">
                     {space.description}
                   </p>
@@ -216,7 +318,12 @@ export default function Home() {
             <div className="text-center py-8">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#f1e6fb] text-[#8e6bb5]">
                 <svg className="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2.5"
+                    d="M5 13l4 4L19 7"
+                  />
                 </svg>
               </div>
               <p className="text-xs font-bold uppercase tracking-widest text-[#8e6bb5]">
@@ -226,16 +333,23 @@ export default function Home() {
                 Thank you, {formData.name || "Guest"}!
               </h3>
               <p className="mt-2 text-sm text-[#6f5e85]">
-                Your reference number is <strong className="text-[#8e6bb5] font-mono">{refNumber}</strong>.
+                Your reference number is{" "}
+                <strong className="text-[#8e6bb5] font-mono">{refNumber}</strong>.
               </p>
 
               <div className="my-6 rounded-xl border border-[#ebdff5] bg-[#faf7fd] p-5 text-left text-xs leading-relaxed text-[#6f5e85]">
                 <p className="font-semibold text-[#483361] mb-1">Important next steps:</p>
                 <ul className="list-disc pl-4 space-y-1">
-                  <li>Our hospitality team will review your requested slot (Pakistan Standard Time, UTC+5) within 24 hours.</li>
-                  <li>We will prepare an itemized quote and invite you for an optional venue tour.</li>
+                  <li>
+                    Our hospitality team will review your requested slot (Pakistan Standard
+                    Time, UTC+5) within 24 hours.
+                  </li>
+                  <li>
+                    We will prepare an itemized quote and invite you for an optional venue tour.
+                  </li>
                   <li className="font-medium text-[#844473]">
-                    Please note: Inquiries do not reserve a date. Reservations are only confirmed after quote acceptance and staff review.
+                    Please note: Inquiries do not reserve a date. Reservations are only
+                    confirmed after quote acceptance and staff review.
                   </li>
                 </ul>
               </div>
@@ -278,7 +392,9 @@ export default function Home() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Full Name *</label>
+                    <label className="block text-xs font-semibold text-[#533f6a]">
+                      Full Name *
+                    </label>
                     <input
                       required
                       type="text"
@@ -290,7 +406,9 @@ export default function Home() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Email Address *</label>
+                    <label className="block text-xs font-semibold text-[#533f6a]">
+                      Email Address *
+                    </label>
                     <input
                       required
                       type="email"
@@ -316,17 +434,22 @@ export default function Home() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Event Date *</label>
+                    <label className="block text-xs font-semibold text-[#533f6a]">
+                      Event Date *
+                    </label>
                     <input
                       required
                       type="date"
+                      min={todayPKT || undefined}
                       value={formData.date}
                       onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                       className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Guest Count *</label>
+                    <label className="block text-xs font-semibold text-[#533f6a]">
+                      Guest Count *
+                    </label>
                     <input
                       required
                       type="number"
@@ -341,10 +464,14 @@ export default function Home() {
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Event Type</label>
+                    <label className="block text-xs font-semibold text-[#533f6a]">
+                      Event Type
+                    </label>
                     <select
                       value={formData.eventType}
-                      onChange={(e) => setFormData({ ...formData, eventType: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, eventType: e.target.value })
+                      }
                       className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
                     >
                       <option>Wedding & Reception</option>
@@ -356,7 +483,9 @@ export default function Home() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Preferred Space</label>
+                    <label className="block text-xs font-semibold text-[#533f6a]">
+                      Preferred Space
+                    </label>
                     <select
                       value={formData.room}
                       onChange={(e) => setFormData({ ...formData, room: e.target.value })}
@@ -369,10 +498,14 @@ export default function Home() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Time Slot (PKT)</label>
+                    <label className="block text-xs font-semibold text-[#533f6a]">
+                      Time Slot (PKT)
+                    </label>
                     <select
                       value={formData.timeSlot}
-                      onChange={(e) => setFormData({ ...formData, timeSlot: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, timeSlot: e.target.value })
+                      }
                       className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
                     >
                       <option>Day (1:00 PM – 5:00 PM)</option>
@@ -382,8 +515,36 @@ export default function Home() {
                   </div>
                 </div>
 
+                {/* Real-time availability indicator badge */}
+                {isCheckingAvail && (
+                  <p className="text-xs text-[#8e6bb5] animate-pulse">
+                    Checking date availability...
+                  </p>
+                )}
+                {isAvailable && !isPastDate && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+                    <strong className="font-semibold">Space appears available:</strong> You
+                    can submit your inquiry for staff review.
+                  </div>
+                )}
+                {isPastDate && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+                    <strong className="font-semibold">Invalid date:</strong> Please select
+                    today or a future date.
+                  </div>
+                )}
+                {isUnavailable && !isPastDate && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
+                    <strong className="font-semibold">Space currently reserved:</strong>{" "}
+                    {formData.room} already has a reservation on this date. Please choose
+                    another date or room.
+                  </div>
+                )}
+
                 <div>
-                  <label className="block text-xs font-semibold text-[#533f6a]">Special Notes or Questions</label>
+                  <label className="block text-xs font-semibold text-[#533f6a]">
+                    Special Notes or Questions
+                  </label>
                   <textarea
                     rows={3}
                     maxLength={1000}
@@ -397,13 +558,14 @@ export default function Home() {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="w-full rounded-xl bg-[#8e6bb5] py-3.5 text-sm font-semibold text-white shadow-md shadow-[#8e6bb5]/25 hover:bg-[#7a57a3] transition-colors disabled:opacity-60"
+                    disabled={submitting || isUnavailable || isPastDate}
+                    className="w-full rounded-xl bg-[#8e6bb5] py-3.5 text-sm font-semibold text-white shadow-md shadow-[#8e6bb5]/25 hover:bg-[#7a57a3] transition-colors disabled:opacity-50"
                   >
                     {submitting ? "Submitting Inquiry..." : "Submit Inquiry for Staff Review"}
                   </button>
                   <p className="mt-3 text-center text-[11px] text-[#8e7e9f]">
-                    By submitting, you agree to receive follow-up emails regarding your event quote.
+                    By submitting, you agree to receive follow-up emails regarding your event
+                    quote.
                   </p>
                 </div>
               </form>
