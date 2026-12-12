@@ -110,19 +110,8 @@ export default function QuoteModal({
         return;
       }
 
-      // Automatically advance status to quote_sent
-      try {
-        await fetch(`/api/inquiries/${reference}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "quote_sent" }),
-        });
-      } catch {
-        // Non-blocking: quote is already saved
-      }
-
       setSuccessMsg(
-        `Version ${result.quote?.version ?? 1} quote created successfully!`
+        `Version ${result.quote?.version ?? 1} quote draft saved successfully!`
       );
       setTimeout(() => {
         onClose();
