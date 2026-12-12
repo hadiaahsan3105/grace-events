@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "./sign-out-button";
-import StatusDropdown from "./status-dropdown";
+import InquiryActions from "./inquiry-actions";
 
 interface InquiryItem {
   reference: string;
@@ -129,9 +129,13 @@ async function StaffInquiriesList() {
                   )}
                 </td>
                 <td className="px-5 py-4">
-                  <StatusDropdown
+                  <InquiryActions
                     reference={item.reference}
                     initialStatus={item.status}
+                    clientName={item.fullName}
+                    room={item.room}
+                    date={item.date}
+                    timeSlot={item.timeSlot}
                   />
                 </td>
               </tr>

@@ -55,6 +55,7 @@ export async function POST(
     lineItems?: unknown;
     validUntil?: unknown;
     terms?: unknown;
+    depositRequiredPkr?: unknown;
   };
 
   if (
@@ -92,8 +93,7 @@ export async function POST(
       !VALID_CATEGORIES.has(item.category as QuoteCategory) ||
       typeof item.amountPkr !== "number" ||
       !Number.isFinite(item.amountPkr) ||
-      item.amountPkr < 0 ||
-      !Number.isSafeInteger(Math.round(item.amountPkr * 100))
+      item.amountPkr < 0
     ) {
       return NextResponse.json(
         { success: false, message: "Check the description, category, and amount for each item." },
@@ -129,14 +129,7 @@ export async function POST(
   const terms =
     typeof input.terms === "string" ? input.terms.trim() : "";
 
-  if (terms.length > 3000) {
-    return NextResponse.json(
-      { success: false, message: "Terms must be 3,000 characters or fewer." },
-      { status: 422 }
-    );
-  }
-
-  // Confirm this staff account can access the inquiry.
+  // Confirm staff authorization
   const { data: inquiry, error: inquiryError } = await supabase
     .from("inquiries")
     .select("reference")
@@ -150,7 +143,7 @@ export async function POST(
     );
   }
 
-  // Calculate amounts on the server; do not accept client-submitted totals.
+  // Calculate totals on server; never trust client-submitted totals [1]
   const toCents = (amount: number) => Math.round(amount * 100);
   const totals = {
     base_rental_pkr: 0,
@@ -161,6 +154,11 @@ export async function POST(
   for (const item of lineItems) {
     totals[`${item.category}_pkr` as keyof typeof totals] += toCents(item.amountPkr);
   }
+
+  const depositRequired =
+    typeof input.depositRequiredPkr === "number" && input.depositRequiredPkr >= 0
+      ? input.depositRequiredPkr
+      : 0;
 
   const { data: previousQuotes, error: versionError } = await supabase
     .from("quotes")
@@ -187,7 +185,7 @@ export async function POST(
       base_rental_pkr: totals.base_rental_pkr / 100,
       cleaning_deposit_pkr: totals.cleaning_deposit_pkr / 100,
       service_charge_pkr: totals.service_charge_pkr / 100,
-      deposit_required_pkr: 0,
+      deposit_required_pkr: depositRequired,
       valid_until: validUntilDate.toISOString(),
       line_items: lineItems,
       terms: terms || "Subject to venue availability and staff approval.",
@@ -196,13 +194,6 @@ export async function POST(
     .single();
 
   if (insertError) {
-    if (insertError.code === "23505") {
-      return NextResponse.json(
-        { success: false, message: "A quote version was created at the same time. Refresh and try again." },
-        { status: 409 }
-      );
-    }
-
     console.error("Quote draft insert failed:", insertError.message);
     return NextResponse.json(
       { success: false, message: "Could not save the quote draft." },
