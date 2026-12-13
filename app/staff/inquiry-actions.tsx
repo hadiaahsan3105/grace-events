@@ -33,18 +33,17 @@ export default function InquiryActions({
 }: InquiryActionsProps) {
   const router = useRouter();
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
-  const [isSending, setIsSending] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const handleSendQuote = async (quoteId: string) => {
-    setIsSending(true);
+    setIsProcessing(true);
     setActionNotice(null);
 
     try {
       const response = await fetch(`/api/quotes/${quoteId}/send`, {
         method: "POST",
       });
-
       const result = await response.json();
 
       if (!response.ok || !result.success) {
@@ -57,7 +56,35 @@ export default function InquiryActions({
     } catch {
       setActionNotice("Network error. Please try again.");
     } finally {
-      setIsSending(false);
+      setIsProcessing(false);
+    }
+  };
+
+  const handleConfirmBooking = async (quoteId: string) => {
+    if (!confirm(`Confirm and officially lock ${room} on ${date}?`)) {
+      return;
+    }
+
+    setIsProcessing(true);
+    setActionNotice(null);
+
+    try {
+      const response = await fetch(`/api/quotes/${quoteId}/confirm-booking`, {
+        method: "POST",
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setActionNotice(result.message || "Could not confirm booking.");
+        return;
+      }
+
+      setActionNotice("Booking confirmed & date locked!");
+      router.refresh();
+    } catch {
+      setActionNotice("Network error. Could not confirm booking.");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -84,11 +111,22 @@ export default function InquiryActions({
           {latestQuote.status === "draft" && (
             <button
               type="button"
-              disabled={isSending}
+              disabled={isProcessing}
               onClick={() => handleSendQuote(latestQuote.id)}
               className="inline-flex items-center rounded border border-[#d6c4eb] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#7c569f] hover:bg-[#f6effc] transition-colors disabled:opacity-50"
             >
-              {isSending ? "Sending..." : "Send to Client →"}
+              {isProcessing ? "Sending..." : "Send to Client →"}
+            </button>
+          )}
+
+          {latestQuote.status === "accepted" && initialStatus !== "confirmed" && (
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() => handleConfirmBooking(latestQuote.id)}
+              className="inline-flex items-center rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
+            >
+              {isProcessing ? "Locking..." : "Confirm Booking ✓"}
             </button>
           )}
 
