@@ -16,6 +16,13 @@ const VALID_CATEGORIES = new Set<QuoteCategory>([
 ]);
 
 const MAX_AMOUNT_PKR = 9_999_999_999.99;
+const DESIGNATED_STAFF_ID = "8915655f-3fdf-4159-91b5-5897ca2a5f1b";
+const INQUIRY_STATUSES = new Set([
+  "new",
+  "quote_sent",
+  "declined",
+  "archived",
+]);
 
 function jsonResponse(
   body: Record<string, unknown>,
@@ -45,6 +52,81 @@ function toValidMoney(value: unknown): number | null {
   if (!Number.isSafeInteger(cents)) return null;
 
   return cents / 100;
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ reference: string }> }
+) {
+  const { reference } = await params;
+
+  if (typeof reference !== "string" || reference.trim().length === 0) {
+    return jsonResponse(
+      { success: false, message: "A valid inquiry reference is required." },
+      400
+    );
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return jsonResponse(
+      { success: false, message: "Please sign in." },
+      401
+    );
+  }
+
+  if (user.id !== DESIGNATED_STAFF_ID) {
+    return jsonResponse(
+      { success: false, message: "You are not authorized to update inquiry status." },
+      403
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(
+      { success: false, message: "Invalid request body." },
+      400
+    );
+  }
+
+  if (!isRecord(body) || typeof body.status !== "string" || !INQUIRY_STATUSES.has(body.status)) {
+    return jsonResponse(
+      { success: false, message: "Choose a valid inquiry status." },
+      422
+    );
+  }
+
+  const { data: updatedInquiry, error: updateError } = await supabase
+    .from("inquiries")
+    .update({ status: body.status })
+    .eq("reference", reference.trim())
+    .select("reference")
+    .maybeSingle();
+
+  if (updateError) {
+    console.error("Inquiry status update failed:", updateError.message);
+    return jsonResponse(
+      { success: false, message: "Could not update inquiry status." },
+      500
+    );
+  }
+
+  if (!updatedInquiry) {
+    return jsonResponse(
+      { success: false, message: "Inquiry not found or not authorized." },
+      404
+    );
+  }
+
+  return jsonResponse({ success: true, message: "Inquiry status updated." });
 }
 
 export async function POST(

@@ -107,6 +107,7 @@ const galleryItems: GalleryItem[] = [
 ];
 
 export default function Home() {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refNumber, setRefNumber] = useState("");
@@ -298,7 +299,7 @@ export default function Home() {
             Grace Events
           </span>
         </div>
-        <nav className="hidden items-center gap-8 text-sm font-medium text-[#6c5a81] md:flex">
+        <nav className="hidden items-center gap-8 text-sm font-medium text-[#6c5a81] lg:flex">
           <a href="#spaces" className="hover:text-[#987bb5] transition-colors">
             Spaces
           </a>
@@ -311,13 +312,75 @@ export default function Home() {
           <a href="#inquire" className="hover:text-[#987bb5] transition-colors">
             Check Availability
           </a>
+          <a href="/customer-login" className="hover:text-[#987bb5] transition-colors">
+            Customer Portal
+          </a>
+          <a href="/staff" className="hover:text-[#987bb5] transition-colors">
+            Staff Portal
+          </a>
         </nav>
-        <a
-          href="#inquire"
-          className="rounded-full bg-[#8e6bb5] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#7d5aa6] transition-colors"
-        >
-          Inquire Now
-        </a>
+        <div className="flex items-center gap-3">
+          <a
+            href="#inquire"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="rounded-full bg-[#8e6bb5] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#7d5aa6] transition-colors"
+          >
+            Inquire Now
+          </a>
+          <button
+            type="button"
+            aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-primary-navigation"
+            onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#d6c4eb] text-[#665080] hover:bg-[#f6f0fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8e6bb5] lg:hidden"
+          >
+            <svg
+              aria-hidden="true"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              {isMobileMenuOpen ? (
+                <path d="M6 6l12 12M18 6L6 18" />
+              ) : (
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              )}
+            </svg>
+          </button>
+        </div>
+        {isMobileMenuOpen && (
+          <nav
+            id="mobile-primary-navigation"
+            aria-label="Mobile navigation"
+            className="absolute left-0 right-0 top-full border-b border-[#ebdff5] bg-white px-6 py-4 shadow-lg lg:hidden"
+          >
+            <div className="flex flex-col gap-1 text-sm font-medium text-[#6c5a81]">
+              <a href="#spaces" onClick={() => setIsMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-[#faf7fd]">
+                Spaces
+              </a>
+              <a href="#gallery" onClick={() => setIsMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-[#faf7fd]">
+                Gallery
+              </a>
+              <a href="#about" onClick={() => setIsMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-[#faf7fd]">
+                About
+              </a>
+              <a href="#inquire" onClick={() => setIsMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-[#faf7fd]">
+                Check Availability
+              </a>
+              <a href="/customer-login" onClick={() => setIsMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-[#faf7fd]">
+                Customer Portal
+              </a>
+              <a href="/staff" onClick={() => setIsMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-[#faf7fd]">
+                Staff Portal
+              </a>
+            </div>
+          </nav>
+        )}
       </header>
 
       {/* Hero Section */}
@@ -657,10 +720,11 @@ export default function Home() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">
+                    <label htmlFor="inquiry-name" className="block text-xs font-semibold text-[#533f6a]">
                       Full Name *
                     </label>
                     <input
+                      id="inquiry-name"
                       required
                       type="text"
                       maxLength={100}
@@ -671,10 +735,11 @@ export default function Home() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">
+                    <label htmlFor="inquiry-email" className="block text-xs font-semibold text-[#533f6a]">
                       Email Address *
                     </label>
                     <input
+                      id="inquiry-email"
                       required
                       type="email"
                       maxLength={120}
@@ -688,8 +753,9 @@ export default function Home() {
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">Phone</label>
+                    <label htmlFor="inquiry-phone" className="block text-xs font-semibold text-[#533f6a]">Phone</label>
                     <input
+                      id="inquiry-phone"
                       type="tel"
                       maxLength={25}
                       placeholder="+92 300 0000000"
@@ -699,10 +765,11 @@ export default function Home() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">
+                    <label htmlFor="inquiry-date" className="block text-xs font-semibold text-[#533f6a]">
                       Event Date *
                     </label>
                     <input
+                      id="inquiry-date"
                       required
                       type="date"
                       min={todayPKT || undefined}
@@ -712,10 +779,11 @@ export default function Home() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">
+                    <label htmlFor="inquiry-guests" className="block text-xs font-semibold text-[#533f6a]">
                       Guest Count *
                     </label>
                     <input
+                      id="inquiry-guests"
                       required
                       type="number"
                       min="10"
@@ -729,10 +797,11 @@ export default function Home() {
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">
+                    <label htmlFor="inquiry-event-type" className="block text-xs font-semibold text-[#533f6a]">
                       Event Type
                     </label>
                     <select
+                      id="inquiry-event-type"
                       value={formData.eventType}
                       onChange={(e) =>
                         setFormData({ ...formData, eventType: e.target.value })
@@ -748,10 +817,11 @@ export default function Home() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">
+                    <label htmlFor="inquiry-room" className="block text-xs font-semibold text-[#533f6a]">
                       Preferred Space
                     </label>
                     <select
+                      id="inquiry-room"
                       value={formData.room}
                       onChange={(e) => setFormData({ ...formData, room: e.target.value })}
                       className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
@@ -763,10 +833,11 @@ export default function Home() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#533f6a]">
+                    <label htmlFor="inquiry-time-slot" className="block text-xs font-semibold text-[#533f6a]">
                       Time Slot (PKT)
                     </label>
                     <select
+                      id="inquiry-time-slot"
                       value={formData.timeSlot}
                       onChange={(e) =>
                         setFormData({ ...formData, timeSlot: e.target.value })
@@ -805,10 +876,11 @@ export default function Home() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#533f6a]">
+                  <label htmlFor="inquiry-notes" className="block text-xs font-semibold text-[#533f6a]">
                     Special Notes or Inquiries
                   </label>
                   <textarea
+                    id="inquiry-notes"
                     rows={3}
                     maxLength={1000}
                     placeholder="Tell us about your catering ideas, setup needs, or decor visions..."
