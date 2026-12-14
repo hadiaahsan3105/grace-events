@@ -1,14 +1,24 @@
 "use client";
 
 import { useState, useEffect, startTransition, FormEvent } from "react";
+import Image from "next/image";
 
-const spaces = [
+interface SpaceCard {
+  name: string;
+  capacity: string;
+  description: string;
+  tag: string;
+  image: string;
+}
+
+const spaces: SpaceCard[] = [
   {
     name: "The Lilac Ballroom",
     capacity: "Up to 300 guests",
     description:
-      "Our signature grand hall with crystal chandeliers, hardwood floors, and ambient pastel lighting.",
+      "Our signature grand hall with crystal chandeliers, polished hardwood floors, and ambient pastel lighting.",
     tag: "Weddings & Galas",
+    image: "/5426313a59c247f19fd8fd59f43cba36.png",
   },
   {
     name: "The Lavender Garden Terrace",
@@ -16,6 +26,7 @@ const spaces = [
     description:
       "An open-air garden courtyard surrounded by blooming wisteria, ideal for cocktail hours and sunset vows.",
     tag: "Outdoor Ceremonies",
+    image: "/618df0c4bbb1458d90b4838ce82fb568.png",
   },
   {
     name: "The Rose & Violet Suite",
@@ -23,6 +34,75 @@ const spaces = [
     description:
       "An intimate, sunlit salon perfect for bridal showers, rehearsal dinners, and milestone celebrations.",
     tag: "Intimate Gatherings",
+    image: "/918ab5351dd948f5a2be0dc0bc6d7d4e.png",
+  },
+];
+
+interface GalleryItem {
+  id: string;
+  title: string;
+  category: "All" | "Architecture" | "Ballrooms" | "Gardens & Suites" | "Decor & Stages";
+  src: string;
+  alt: string;
+  caption: string;
+}
+
+const galleryItems: GalleryItem[] = [
+  {
+    id: "g1",
+    title: "Grace Manor Estate Exterior",
+    category: "Architecture",
+    src: "/14ea999d446b4d9eada4bed414f6eae0.png",
+    alt: "Exterior view of Grace Events luxury manor and landscaped grounds",
+    caption: "Classic French-provincial architecture set amidst manicured English garden lawns.",
+  },
+  {
+    id: "g2",
+    title: "The Lavender Garden Terrace",
+    category: "Gardens & Suites",
+    src: "/618df0c4bbb1458d90b4838ce82fb568.png",
+    alt: "The Lavender Garden Terrace open-air wisteria courtyard",
+    caption: "Open-air garden terrace canopy draped in wisteria blossoms and romantic bistro lanterns.",
+  },
+  {
+    id: "g3",
+    title: "The Rose & Violet Suite",
+    category: "Gardens & Suites",
+    src: "/918ab5351dd948f5a2be0dc0bc6d7d4e.png",
+    alt: "The Rose and Violet Suite intimate reception room with pastel seating",
+    caption: "Intimate, sun-drenched salon with velvet lounge seating, floral arrangements, and afternoon tea service.",
+  },
+  {
+    id: "g4",
+    title: "The Grand Lilac Ballroom",
+    category: "Ballrooms",
+    src: "/5426313a59c247f19fd8fd59f43cba36.png",
+    alt: "Grand Lilac Ballroom set for an evening banquet with chandeliers",
+    caption: "Gilded crystal chandeliers and soft lavender uplighting for dinner banquets.",
+  },
+  {
+    id: "g5",
+    title: "Imperial Floral Reception Stage",
+    category: "Decor & Stages",
+    src: "/29e2c7e3b0ea421a80c44931472bcb5c.png",
+    alt: "Ornate couple stage adorned with lilac and white cascading roses",
+    caption: "Handcrafted floral arches with tiered velvet stage seating for newlyweds.",
+  },
+  {
+    id: "g6",
+    title: "Aisle of Eternal Petals",
+    category: "Decor & Stages",
+    src: "/8f8eabc3dbaa434d82adb7ae50f4a279.png",
+    alt: "Elevated mirrored runway flanked by floral pillars and candlelight",
+    caption: "Dramatic mirrored bridal walkway lined with blush hydrangeas, roses, and floating candles.",
+  },
+  {
+    id: "g7",
+    title: "Evening Twilight Courtyard",
+    category: "Architecture",
+    src: "/3aa6172e819e40228cbbd54cff407e95.png",
+    alt: "Twilight illuminated facade of Grace Events venue",
+    caption: "Warm architectural façade illumination welcoming evening gala arrivals.",
   },
 ];
 
@@ -32,6 +112,9 @@ export default function Home() {
   const [refNumber, setRefNumber] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [todayPKT, setTodayPKT] = useState("");
+
+  const [activeCategory, setActiveCategory] = useState<GalleryItem["category"]>("All");
+  const [selectedImage, setSelectedImage] = useState<GalleryItem | null>(null);
 
   const [checkedAvailability, setCheckedAvailability] = useState<{
     room: string;
@@ -52,7 +135,6 @@ export default function Home() {
     notes: "",
   });
 
-  // Hydration & Prerender-safe client date resolution
   useEffect(() => {
     try {
       const pkt = new Intl.DateTimeFormat("en-CA", {
@@ -81,7 +163,6 @@ export default function Home() {
   const isUnavailable =
     isCurrentSelectionChecked && !checkedAvailability.available;
 
-  // Asynchronous availability check
   useEffect(() => {
     if (
       !formData.date ||
@@ -112,7 +193,7 @@ export default function Home() {
           });
         }
       } catch {
-        // Leave previous state intact on network error
+        // Leave previous state on network disconnect
       } finally {
         if (isMounted) {
           setIsCheckingAvail(false);
@@ -136,7 +217,7 @@ export default function Home() {
 
     if (isUnavailable) {
       alert(
-        "This room is already booked on the selected date. Please pick an alternative date or room."
+        "This room is unavailable on the selected date. Please choose an alternative date or space."
       );
       return;
     }
@@ -202,10 +283,15 @@ export default function Home() {
     });
   };
 
+  const filteredGallery =
+    activeCategory === "All"
+      ? galleryItems
+      : galleryItems.filter((item) => item.category === activeCategory);
+
   return (
     <div className="min-h-screen bg-[#fbf8ff] text-[#30283b] font-sans">
       {/* Navigation */}
-      <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[#ebdff5] bg-white/85 px-6 py-4 backdrop-blur-md sm:px-12">
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#ebdff5] bg-white/85 px-6 py-4 backdrop-blur-md sm:px-12">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-full bg-[#987bb5]" />
           <span className="text-xl font-semibold tracking-tight text-[#4b3961]">
@@ -216,11 +302,14 @@ export default function Home() {
           <a href="#spaces" className="hover:text-[#987bb5] transition-colors">
             Spaces
           </a>
-          <a href="#inquire" className="hover:text-[#987bb5] transition-colors">
-            Check Availability
+          <a href="#gallery" className="hover:text-[#987bb5] transition-colors">
+            Gallery
           </a>
           <a href="#about" className="hover:text-[#987bb5] transition-colors">
             About
+          </a>
+          <a href="#inquire" className="hover:text-[#987bb5] transition-colors">
+            Check Availability
           </a>
         </nav>
         <a
@@ -235,14 +324,14 @@ export default function Home() {
       <section className="relative px-6 py-20 text-center sm:px-12 sm:py-28">
         <div className="mx-auto max-w-3xl">
           <p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-[#8e6bb5]">
-            Luxury Boutique Venue & Garden
+            Luxury Boutique Venue &amp; Gardens
           </p>
           <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl text-[#39294f] leading-tight">
             Beautiful moments begin here.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-[#6f5e85] sm:text-lg">
             A serene sanctuary adorned in soft pastel tones, designed for timeless weddings,
-            elegant galas, and heartfelt celebrations.
+            elegant galas, and intimate celebratory dinners.
           </p>
 
           <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
@@ -253,22 +342,22 @@ export default function Home() {
               Check Your Date
             </a>
             <a
-              href="#inquire"
-              className="rounded-full border border-[#d6c4eb] bg-white px-8 py-3.5 text-sm font-semibold text-[#665080] hover:bg-[#f6f0fc] transition-colors"
-            >
-              Book a Tour
-            </a>
-            <a
               href="#spaces"
               className="rounded-full border border-[#d6c4eb] bg-white px-8 py-3.5 text-sm font-semibold text-[#665080] hover:bg-[#f6f0fc] transition-colors"
             >
               Explore Spaces
             </a>
+            <a
+              href="#gallery"
+              className="rounded-full border border-[#d6c4eb] bg-white px-8 py-3.5 text-sm font-semibold text-[#665080] hover:bg-[#f6f0fc] transition-colors"
+            >
+              View Photo Gallery
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Spaces Overview */}
+      {/* Spaces Overview with Images */}
       <section id="spaces" className="border-t border-[#ebdff5] bg-white px-6 py-20 sm:px-12">
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
@@ -276,8 +365,7 @@ export default function Home() {
               Curated Event Spaces
             </h2>
             <p className="mt-2 text-sm text-[#796791]">
-              Each hall is thoughtfully crafted with gentle pastel acoustics and versatile
-              floorplans.
+              Explore our distinct venues, each detailed with soft natural illumination and dedicated suites.
             </p>
           </div>
 
@@ -285,28 +373,206 @@ export default function Home() {
             {spaces.map((space) => (
               <div
                 key={space.name}
-                className="flex flex-col justify-between rounded-2xl border border-[#ebdff5] bg-[#faf7fd] p-7 transition-all hover:border-[#c9afe6] hover:shadow-md hover:shadow-purple-100"
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#ebdff5] bg-[#faf7fd] transition-all hover:border-[#c9afe6] hover:shadow-lg hover:shadow-purple-100"
               >
-                <div>
-                  <span className="inline-block rounded-full bg-[#ecdff8] px-3 py-1 text-xs font-semibold text-[#76519b]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#ecdff8]">
+                  <Image
+                    src={space.image}
+                    alt={space.name}
+                    fill
+                    className="object-cover transition-transform duration-500 hover:scale-105"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  />
+                  <span className="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#76519b] shadow-sm backdrop-blur-sm">
                     {space.tag}
                   </span>
-                  <h3 className="mt-4 text-xl font-semibold text-[#3b2a52]">{space.name}</h3>
-                  <p className="mt-1 text-xs font-medium text-[#927aa8]">{space.capacity}</p>
-                  <p className="mt-4 text-sm leading-relaxed text-[#68577e]">
-                    {space.description}
-                  </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-[#ebdff5]">
-                  <a
-                    href="#inquire"
-                    className="text-xs font-semibold text-[#8e6bb5] hover:text-[#6a4691] transition-colors"
-                  >
-                    Select this room →
-                  </a>
+                <div className="p-6 flex flex-col flex-1 justify-between">
+                  <div>
+                    <h3 className="text-xl font-semibold text-[#3b2a52]">{space.name}</h3>
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#927aa8]">
+                      {space.capacity}
+                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-[#68577e]">
+                      {space.description}
+                    </p>
+                  </div>
+                  <div className="mt-6 pt-4 border-t border-[#ebdff5]">
+                    <a
+                      href="#inquire"
+                      onClick={() => setFormData((prev) => ({ ...prev, room: space.name }))}
+                      className="text-xs font-semibold text-[#8e6bb5] hover:text-[#6a4691] transition-colors"
+                    >
+                      Check availability for this space →
+                    </a>
+                  </div>
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Gallery Section */}
+      <section id="gallery" className="border-t border-[#ebdff5] bg-[#faf7fd] px-6 py-20 sm:px-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="text-center">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#8e6bb5]">
+              Visual Showcase
+            </span>
+            <h2 className="mt-1 text-2xl font-semibold text-[#3b2a52] sm:text-3xl">
+              Moments of Splendor &amp; Design
+            </h2>
+            <p className="mt-2 text-sm text-[#796791]">
+              A glimpse into the architectural nuances, floral runways, and romantic spaces crafted at Grace Events.
+            </p>
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+            {(
+              ["All", "Architecture", "Ballrooms", "Gardens & Suites", "Decor & Stages"] as const
+            ).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                  activeCategory === cat
+                    ? "bg-[#8e6bb5] text-white shadow-sm"
+                    : "bg-white text-[#6b5780] border border-[#ebdff5] hover:bg-[#f3eafa]"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Image Grid */}
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredGallery.map((item) => (
+              <figure
+                key={item.id}
+                onClick={() => setSelectedImage(item)}
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#ebdff5] bg-white shadow-sm transition hover:shadow-md"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f0e6f7]">
+                  <Image
+                    src={item.src}
+                    alt={item.alt}
+                    fill
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                  <span className="absolute bottom-3 left-3 text-xs font-medium text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                    Click to enlarge ⤢
+                  </span>
+                </div>
+                <figcaption className="p-4">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#987bb5]">
+                    {item.category}
+                  </span>
+                  <h3 className="mt-1 text-sm font-semibold text-[#3b2a52]">{item.title}</h3>
+                  <p className="mt-1 text-xs text-[#796791] line-clamp-2">{item.caption}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Lightbox Modal */}
+      {selectedImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedImage(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative aspect-[16/10] w-full bg-black">
+              <Image
+                src={selectedImage.src}
+                alt={selectedImage.alt}
+                fill
+                className="object-contain"
+                sizes="(max-width: 1024px) 100vw, 1024px"
+              />
+              <button
+                type="button"
+                onClick={() => setSelectedImage(null)}
+                aria-label="Close image preview"
+                className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-6">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#8e6bb5]">
+                {selectedImage.category}
+              </span>
+              <h3 className="mt-1 text-xl font-semibold text-[#352549]">{selectedImage.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#68577e]">
+                {selectedImage.caption}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* About Section */}
+      <section id="about" className="border-t border-[#ebdff5] bg-white px-6 py-20 sm:px-12">
+        <div className="mx-auto max-w-5xl">
+          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-[#8e6bb5]">
+                Our Philosophy
+              </span>
+              <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#3b2a52] sm:text-4xl">
+                Graceful settings designed for indelible memories.
+              </h2>
+              <p className="mt-5 text-sm leading-relaxed text-[#6b5780]">
+                Grace Events was founded with a singular purpose: to provide couples, families,
+                and hosts an atmosphere of genuine serenity and understated grandeur.
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-[#6b5780]">
+                Every room is configured with high-fidelity acoustics, gentle pastel interiors,
+                and dedicated dressing suites to ensure your day unfolds with absolute ease.
+              </p>
+
+              <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[#ebdff5] pt-6 text-left">
+                <div>
+                  <p className="text-2xl font-bold text-[#8e6bb5]">400</p>
+                  <p className="text-xs font-medium text-[#796791]">Maximum Combined Capacity</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-[#8e6bb5]">3</p>
+                  <p className="text-xs font-medium text-[#796791]">Dedicated Spaces &amp; Terraces</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-[#8e6bb5]">100%</p>
+                  <p className="text-xs font-medium text-[#796791]">Power Backup &amp; Climate Control</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-[#8e6bb5]">Valet</p>
+                  <p className="text-xs font-medium text-[#796791]">Dedicated Guest Parking</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-[#ebdff5] bg-[#faf7fd] shadow-md">
+              <Image
+                src="/14ea999d446b4d9eada4bed414f6eae0.png"
+                alt="Grace Events Estate"
+                fill
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -349,7 +615,7 @@ export default function Home() {
                   </li>
                   <li className="font-medium text-[#844473]">
                     Please note: Inquiries do not reserve a date. Reservations are only
-                    confirmed after quote acceptance and staff review.
+                    confirmed after quote acceptance and deposit verification.
                   </li>
                 </ul>
               </div>
@@ -369,7 +635,7 @@ export default function Home() {
                   Start Planning
                 </span>
                 <h2 className="mt-1 text-2xl font-semibold text-[#38264d] sm:text-3xl">
-                  Check Your Preferred Date &amp; Shift
+                  Check Your Preferred Date &amp; Space
                 </h2>
                 <p className="mt-2 text-xs text-[#796791]">
                   Fill out your preferences. Inquiries do not obligate you or reserve the date.
@@ -377,7 +643,6 @@ export default function Home() {
               </div>
 
               <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-                {/* Hidden Honeypot Field for anti-spam */}
                 <div className="hidden" aria-hidden="true">
                   <label htmlFor="company-site">Do not fill this</label>
                   <input
@@ -515,7 +780,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Real-time availability indicator badge */}
                 {isCheckingAvail && (
                   <p className="text-xs text-[#8e6bb5] animate-pulse">
                     Checking date availability...
@@ -536,19 +800,18 @@ export default function Home() {
                 {isUnavailable && !isPastDate && (
                   <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
                     <strong className="font-semibold">Space currently reserved:</strong>{" "}
-                    {formData.room} already has a reservation on this date. Please choose
-                    another date or room.
+                    {formData.room} is unavailable on this date. Please choose another date or space.
                   </div>
                 )}
 
                 <div>
                   <label className="block text-xs font-semibold text-[#533f6a]">
-                    Special Notes or Questions
+                    Special Notes or Inquiries
                   </label>
                   <textarea
                     rows={3}
                     maxLength={1000}
-                    placeholder="Tell us about your catering ideas, setup needs, or vision..."
+                    placeholder="Tell us about your catering ideas, setup needs, or decor visions..."
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     className="mt-1 w-full rounded-xl border border-[#e0cfee] bg-[#fbf9fe] px-4 py-2.5 text-sm text-[#3b2a52] focus:border-[#987bb5] focus:bg-white focus:outline-none"
@@ -564,8 +827,7 @@ export default function Home() {
                     {submitting ? "Submitting Inquiry..." : "Submit Inquiry for Staff Review"}
                   </button>
                   <p className="mt-3 text-center text-[11px] text-[#8e7e9f]">
-                    By submitting, you agree to receive follow-up emails regarding your event
-                    quote.
+                    By submitting, you agree to receive follow-up correspondence regarding your quote.
                   </p>
                 </div>
               </form>
