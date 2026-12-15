@@ -132,7 +132,7 @@ export async function POST(
   // Confirm staff authorization
   const { data: inquiry, error: inquiryError } = await supabase
     .from("inquiries")
-    .select("reference")
+    .select("reference, email")
     .eq("reference", reference)
     .maybeSingle();
 
@@ -180,6 +180,7 @@ export async function POST(
     .from("quotes")
     .insert({
       inquiry_reference: reference,
+      customer_email: inquiry.email.trim().toLowerCase(),
       version: nextVersion,
       status: "draft",
       base_rental_pkr: totals.base_rental_pkr / 100,

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, startTransition, FormEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 interface SpaceCard {
   name: string;
@@ -293,12 +294,30 @@ export default function Home() {
     <div className="min-h-screen bg-[#fbf8ff] text-[#30283b] font-sans">
       {/* Navigation */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#ebdff5] bg-white/85 px-6 py-4 backdrop-blur-md sm:px-12">
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-full bg-[#987bb5]" />
+        <Link
+          href="/"
+          aria-label="Grace Events home"
+          onClick={(event) => {
+            if (window.location.pathname === "/") {
+              event.preventDefault();
+              window.location.reload();
+            }
+          }}
+          className="flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8e6bb5]"
+        >
+          <span aria-hidden="true" className="relative h-7 w-9 shrink-0 overflow-hidden">
+            <Image
+              src="/GE.png"
+              alt=""
+              width={72}
+              height={72}
+              className="absolute left-[-18px] top-[-22px] h-[72px] w-[72px] max-w-none"
+            />
+          </span>
           <span className="text-xl font-semibold tracking-tight text-[#4b3961]">
             Grace Events
           </span>
-        </div>
+        </Link>
         <nav className="hidden items-center gap-8 text-sm font-medium text-[#6c5a81] lg:flex">
           <a href="#spaces" className="hover:text-[#987bb5] transition-colors">
             Spaces
@@ -384,15 +403,27 @@ export default function Home() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative px-6 py-20 text-center sm:px-12 sm:py-28">
-        <div className="mx-auto max-w-3xl">
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-[#8e6bb5]">
+      <section className="relative isolate flex min-h-[640px] items-center justify-center overflow-hidden px-6 py-20 text-center sm:min-h-[680px] sm:px-12 sm:py-28">
+        <Image
+          src="/main.png"
+          alt="A chandelier-lit event hall with floral arrangements and banquet seating"
+          fill
+          preload
+          sizes="100vw"
+          className="object-cover object-[68%_center] sm:object-[60%_center] lg:object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/30 to-black/15"
+        />
+        <div className="relative z-10 mx-auto max-w-3xl">
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-[#f4d28a]">
             Luxury Boutique Venue &amp; Gardens
           </p>
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl text-[#39294f] leading-tight">
+          <h1 className="text-4xl font-semibold tracking-tight leading-tight text-white sm:text-6xl">
             Beautiful moments begin here.
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base text-[#6f5e85] sm:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-base text-white/90 sm:text-lg">
             A serene sanctuary adorned in soft pastel tones, designed for timeless weddings,
             elegant galas, and intimate celebratory dinners.
           </p>

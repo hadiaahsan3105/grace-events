@@ -4,10 +4,11 @@ import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-function getSafeQuotePath(value: string | null): string | null {
+function getSafeCustomerPath(value: string | null): string | null {
   if (!value) return null;
 
-  return /^\/quotes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  return value === "/customer-portal" ||
+    /^\/quotes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
     ? value
     : null;
 }
@@ -15,7 +16,8 @@ function getSafeQuotePath(value: string | null): string | null {
 function CustomerLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = getSafeQuotePath(searchParams.get("next"));
+  const nextPath = getSafeCustomerPath(searchParams.get("next"));
+  const destination = nextPath ?? "/customer-portal";
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -47,13 +49,13 @@ function CustomerLoginForm() {
           return;
         }
 
-        router.replace(nextPath ?? "/");
+        router.replace(destination);
         router.refresh();
         return;
       }
 
       const callbackUrl = new URL("/auth/callback", window.location.origin);
-      if (nextPath) callbackUrl.searchParams.set("next", nextPath);
+      callbackUrl.searchParams.set("next", destination);
 
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: normalizedEmail,
@@ -67,13 +69,13 @@ function CustomerLoginForm() {
       }
 
       if (data.session) {
-        router.replace(nextPath ?? "/");
+        router.replace(destination);
         router.refresh();
         return;
       }
 
       setMessage(
-        "Account created. Check your email to confirm your account, then sign in to continue to your quote."
+        "Account created. Check your email to confirm your account, then sign in to continue to your customer portal."
       );
     } catch {
       setError("Could not reach the sign-in service. Please try again.");
@@ -98,7 +100,9 @@ function CustomerLoginForm() {
 
         {nextPath && (
           <div className="mt-5 rounded-lg border border-[#ebdff5] bg-[#faf7fd] p-3 text-xs text-[#624b7a]">
-            After signing in, you’ll return to your quote.
+            {nextPath === "/customer-portal"
+              ? "After signing in, you’ll continue to your customer portal."
+              : "After signing in, you’ll return to your quote."}
           </div>
         )}
 
